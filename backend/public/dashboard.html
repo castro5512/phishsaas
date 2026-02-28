@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — PhishSaaS</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.dash-wrapper{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0}
+.sidebar-logo{padding:0 1.5rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem}
+.sidebar-logo .logo{font-family:var(--mono);font-size:1rem;color:var(--accent)}
+.sidebar-logo .role-badge{font-family:var(--mono);font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;margin-top:2px}
+.nav-item{padding:0.65rem 1.5rem;cursor:pointer;font-size:0.85rem;color:var(--muted);border-left:2px solid transparent;transition:all 0.15s;display:flex;align-items:center;gap:0.6rem}
+.nav-item:hover{color:var(--text);background:rgba(0,229,255,0.04)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,229,255,0.06)}
+.nav-icon{font-size:1rem;width:18px;text-align:center}
+.sidebar-footer{margin-top:auto;padding:1rem 1.5rem;border-top:1px solid var(--border)}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:0.4rem 1rem;cursor:pointer;font-size:0.8rem;font-family:var(--mono);width:100%}
+.logout-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+.main{flex:1;overflow-y:auto}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-family:var(--mono);color:var(--accent);font-size:0.9rem}
+.content{padding:2rem}
+.section{display:none}
+.section.active{display:block}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.section-title{font-family:var(--mono);color:var(--accent);font-size:1rem}
+table{width:100%;border-collapse:collapse}
+th{background:rgba(0,229,255,0.05);color:var(--muted);font-family:var(--mono);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;padding:0.75rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:0.75rem 1rem;border-bottom:1px solid rgba(30,40,64,0.6);font-size:0.85rem;vertical-align:middle}
+tr:hover td{background:rgba(0,229,255,0.02)}
+.table-wrap{background:var(--surface);border:1px solid var(--border);overflow-x:auto}
+.badge{display:inline-block;padding:2px 8px;font-size:0.7rem;font-family:var(--mono);border-radius:1px}
+.badge-ms{background:rgba(0,103,184,0.2);color:#4da6ff;border:1px solid rgba(0,103,184,0.3)}
+.badge-google{background:rgba(66,133,244,0.15);color:#7baaf7;border:1px solid rgba(66,133,244,0.3)}
+.badge-facebook{background:rgba(24,119,242,0.15);color:#74a9f5;border:1px solid rgba(24,119,242,0.3)}
+.badge-custom{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid rgba(0,255,157,0.2)}
+.btn-sm{padding:0.3rem 0.7rem;font-size:0.75rem;cursor:pointer;font-family:var(--mono);border:1px solid var(--border);background:transparent;color:var(--muted)}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm.danger:hover{border-color:var(--danger);color:var(--danger)}
+.btn-sm.success{border-color:var(--green);color:var(--green);background:rgba(0,255,157,0.05)}
+.pages-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-bottom:2rem}
+.page-card{background:var(--surface);border:1px solid var(--border);padding:1.4rem;cursor:pointer;transition:border-color 0.15s;position:relative}
+.page-card:hover{border-color:var(--accent)}
+.page-card.selected{border-color:var(--accent);background:rgba(0,229,255,0.04)}
+.page-card.selected::after{content:'✓ Selected';position:absolute;top:0.6rem;right:0.8rem;color:var(--accent);font-family:var(--mono);font-size:0.7rem}
+.page-name{font-family:var(--mono);font-size:0.9rem;color:var(--text);margin-bottom:0.5rem}
+.generate-panel{background:var(--surface);border:1px solid var(--accent);padding:1.5rem;margin-top:0;position:relative}
+.generate-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:0.75rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.4rem}
+.form-group input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.8rem;font-size:0.85rem;outline:none}
+.form-group input:focus{border-color:var(--accent)}
+.empty-state{text-align:center;padding:3rem;color:var(--muted);font-family:var(--mono);font-size:0.8rem}
+.cred-cell{font-family:var(--mono);font-size:0.8rem;color:var(--green)}
+.ip-cell{font-family:var(--mono);font-size:0.75rem;color:var(--muted)}
+.time-cell{font-family:var(--mono);font-size:0.72rem;color:var(--muted)}
+.link-result{background:var(--bg);border:1px solid var(--accent);padding:1rem;margin-top:1.2rem}
+.link-result-label{font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem}
+.link-result-url{font-family:var(--mono);font-size:0.85rem;color:var(--accent);word-break:break-all;margin-bottom:0.75rem}
+
+.shorten-wrap{max-width:600px}
+.shorten-input-row{display:flex;gap:0.6rem;margin-bottom:1.2rem}
+.shorten-input-row input{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:0.65rem 0.9rem;font-size:0.85rem;font-family:var(--mono);outline:none}
+.shorten-input-row input:focus{border-color:var(--accent)}
+.shorten-input-row input::placeholder{color:var(--muted)}
+.shorten-result{background:var(--bg);border:1px solid var(--accent);padding:1.1rem 1.2rem;display:none}
+.shorten-result-label{font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem}
+.shorten-result-url{font-family:var(--mono);font-size:1rem;color:var(--accent);word-break:break-all;margin-bottom:0.8rem}
+.shorten-history{margin-top:2rem}
+.shorten-history-title{font-family:var(--mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.8rem;padding-bottom:0.4rem;border-bottom:1px solid var(--border)}
+.shorten-history-item{display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid rgba(30,40,64,0.6);gap:1rem}
+.shorten-history-url{font-family:var(--mono);font-size:0.78rem;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.shorten-history-orig{font-family:var(--mono);font-size:0.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.shorten-error{background:rgba(255,59,59,0.08);border:1px solid rgba(255,59,59,0.3);color:#ff6b6b;font-family:var(--mono);font-size:0.8rem;padding:0.7rem 0.9rem;margin-top:0.8rem;display:none}
+</style>
+</head>
+<body>
+<div class="dash-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo">PHISH<span style="color:var(--accent2)">SAAS</span></div>
+      <div class="role-badge">// operator panel</div>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showSection('pages')"><span class="nav-icon">⬢</span> Pages</div>
+      <div class="nav-item" onclick="showSection('campaigns')"><span class="nav-icon">◈</span> My Campaigns</div>
+      <div class="nav-item" onclick="showSection('victims')"><span class="nav-icon">◉</span> My Victims</div>
+      <div class="nav-item" onclick="showSection('shorten')"><span class="nav-icon">⇢</span> Shorten URL</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="userEmail" style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+      <button class="logout-btn" onclick="logout()">[ logout ]</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="sectionTitle">// available pages</div>
+    </div>
+    <div class="content">
+
+      <!-- Pages / Generate -->
+      <div class="section active" id="section-pages">
+        <div class="section-header">
+          <div class="section-title">Pick a page → name your campaign → get your link</div>
+        </div>
+        <div class="pages-grid" id="pagesGrid">
+          <div class="empty-state">Loading available pages...</div>
+        </div>
+
+        <div id="generatePanel" style="display:none" class="generate-panel">
+          <div style="font-family:var(--mono);color:var(--accent);font-size:0.8rem;margin-bottom:1.2rem;text-transform:uppercase;letter-spacing:0.08em">
+            Generate Link — <span id="selectedPageName" style="color:var(--text)"></span>
+          </div>
+          <div class="form-group">
+            <label>Campaign Name</label>
+            <input id="campaignName" placeholder="e.g. Email Security Test — March" style="max-width:420px">
+          </div>
+          <button class="btn btn-primary" style="font-size:0.82rem;padding:0.5rem 1.4rem" onclick="generateLink()">Generate Link</button>
+
+          <div id="linkResult" style="display:none" class="link-result">
+            <div class="link-result-label">Your phishing link — copy and send to targets</div>
+            <div class="link-result-url" id="generatedLink"></div>
+            <div style="display:flex;gap:0.75rem">
+              <button class="btn-sm success" onclick="copyGeneratedLink(this)">Copy Link</button>
+              <button class="btn-sm" onclick="showSection('campaigns')">View All Campaigns →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campaigns -->
+      <div class="section" id="section-campaigns">
+        <div class="section-header"><div class="section-title">// my campaigns</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Page</th><th>Victims</th><th>Phish Link</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="campaignsTable"><tr><td colspan="6" class="empty-state">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Victims -->
+      <div class="section" id="section-victims">
+        <div class="section-header">
+          <div class="section-title">// my victims</div>
+          <select id="campaignFilter" onchange="filterMyVictims()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:0.4rem 0.8rem;font-size:0.8rem;font-family:var(--mono)">
+            <option value="">All Campaigns</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Campaign</th><th>Email Captured</th><th>Password</th><th>IP Address</th><th>Time</th></tr></thead>
+            <tbody id="victimsTable"><tr><td colspan="6" class="empty-state">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- Shorten URL -->
+      <div class="section" id="section-shorten">
+        <div class="section-header"><div class="section-title">// url shortener</div></div>
+        <div class="shorten-wrap">
+          <div class="shorten-input-row">
+            <input id="shortenInput" placeholder="Paste any URL to shorten..." onkeydown="if(event.key==='Enter')doShorten()">
+            <button class="btn btn-primary" style="font-size:0.82rem;padding:0.5rem 1.4rem;white-space:nowrap" onclick="doShorten()" id="shortenBtn">Shorten</button>
+          </div>
+
+          <div class="shorten-error" id="shortenError"></div>
+
+          <div class="shorten-result" id="shortenResult">
+            <div class="shorten-result-label">Shortened URL — ready to copy</div>
+            <div class="shorten-result-url" id="shortenResultUrl"></div>
+            <div style="display:flex;gap:0.75rem">
+              <button class="btn-sm success" id="shortenCopyBtn" onclick="copyShortenResult(this)">Copy Link</button>
+              <a id="shortenOpenBtn" href="#" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none">Open ↗</a>
+            </div>
+          </div>
+
+          <div class="shorten-history" id="shortenHistory" style="display:none">
+            <div class="shorten-history-title">Recent — this session</div>
+            <div id="shortenHistoryList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) location.href = '/login.html';
+
+let currentUser = null, selectedPageId = null, allVictims = [];
+
+try {
+  currentUser = JSON.parse(atob(token.split('.')[1]));
+  if (currentUser.role === 'admin') location.href = '/admin.html';
+  document.getElementById('userEmail').textContent = currentUser.email;
+} catch(e) { location.href = '/login.html'; }
+
+const api = (path, opts={}) => fetch('/api'+path, {
+  headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})},
+  ...opts
+}).then(r=>r.json());
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  const navKeys = ['pages','campaigns','victims','shorten'];
+  const navIdx = navKeys.indexOf(name);
+  if (navIdx >= 0) document.querySelectorAll('.nav-item')[navIdx].classList.add('active');
+  document.getElementById('sectionTitle').textContent = {
+    pages:'// available pages', campaigns:'// my campaigns', victims:'// my victims', shorten:'// url shortener'
+  }[name];
+  if (name==='campaigns') loadCampaigns();
+  if (name==='victims') loadVictims();
+}
+
+const typeBadge = t => {
+  const m={microsoft:'badge-ms',google:'badge-google',facebook:'badge-facebook',custom:'badge-custom'};
+  return `<span class="badge ${m[t]||'badge-custom'}">${t}</span>`;
+};
+const fmtDate = d => d ? new Date(d).toLocaleString() : '-';
+
+// ─── Pages ──────────────────────────────────────────────
+async function loadPages() {
+  const pages = await api('/pages');
+  const grid = document.getElementById('pagesGrid');
+  if (!Array.isArray(pages)||!pages.length) {
+    grid.innerHTML='<div class="empty-state">No phishing pages available yet.<br>Contact your admin.</div>';
+    return;
+  }
+  grid.innerHTML = pages.map(p=>`
+    <div class="page-card" id="pc-${p.id}" onclick="selectPage('${p.id}','${p.name.replace(/'/g,"\\'")}')">
+      <div class="page-name">${p.name}</div>
+      ${typeBadge(p.type)}
+    </div>`).join('');
+}
+
+function selectPage(id, name) {
+  document.querySelectorAll('.page-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('pc-'+id).classList.add('selected');
+  selectedPageId = id;
+  document.getElementById('selectedPageName').textContent = name;
+  document.getElementById('generatePanel').style.display = 'block';
+  document.getElementById('linkResult').style.display = 'none';
+  document.getElementById('campaignName').value = '';
+  document.getElementById('campaignName').focus();
+}
+
+async function generateLink() {
+  const name = document.getElementById('campaignName').value.trim();
+  if (!selectedPageId) return alert('Select a page first');
+  if (!name) return alert('Enter a campaign name');
+  const res = await api('/campaigns', {method:'POST', body:JSON.stringify({page_id:selectedPageId, name})});
+  if (res.error) return alert('Error: '+res.error);
+  document.getElementById('generatedLink').textContent = res.link;
+  document.getElementById('linkResult').style.display = 'block';
+}
+
+function copyGeneratedLink(btn) {
+  navigator.clipboard.writeText(document.getElementById('generatedLink').textContent).then(()=>{
+    btn.textContent='✓ Copied!';
+    setTimeout(()=>btn.textContent='Copy Link', 2000);
+  });
+}
+
+// ─── Campaigns ──────────────────────────────────────────
+async function loadCampaigns() {
+  const campaigns = await api('/campaigns');
+  const tbody = document.getElementById('campaignsTable');
+  if (!Array.isArray(campaigns)||!campaigns.length) {
+    tbody.innerHTML='<tr><td colspan="6" class="empty-state">No campaigns yet. Go to Pages to generate your first link.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = campaigns.map(c=>`
+    <tr>
+      <td>${c.name}</td>
+      <td>${typeBadge(c.page_type)} ${c.page_name}</td>
+      <td style="font-family:var(--mono);color:var(--accent)">${c.victim_count}</td>
+      <td><button class="btn-sm success" onclick="copyLink('${c.link}',this)">Copy Link</button></td>
+      <td class="time-cell">${fmtDate(c.created_at)}</td>
+      <td>
+        <button class="btn-sm" onclick="goVictims('${c.id}','${c.name.replace(/'/g,"\\'")}')">Victims</button>
+        <button class="btn-sm danger" onclick="deleteCampaign('${c.id}')">Delete</button>
+      </td>
+    </tr>`).join('');
+}
+
+function copyLink(link, btn) {
+  navigator.clipboard.writeText(link).then(()=>{btn.textContent='✓ Copied!';setTimeout(()=>btn.textContent='Copy Link',2000)});
+}
+
+async function deleteCampaign(id) {
+  if (!confirm('Delete this campaign and all its victims?')) return;
+  await api('/campaigns/'+id, {method:'DELETE'});
+  loadCampaigns();
+}
+
+async function goVictims(id, name) {
+  showSection('victims');
+  await loadVictims();
+  const filter = document.getElementById('campaignFilter');
+  for (const opt of filter.options) { if (opt.value===id){opt.selected=true;break;} }
+  filterMyVictims();
+}
+
+// ─── Victims ────────────────────────────────────────────
+async function loadVictims() {
+  allVictims = await api('/campaigns/my/victims');
+  if (!Array.isArray(allVictims)) allVictims = [];
+  const filter = document.getElementById('campaignFilter');
+  const camps = [...new Map(allVictims.map(v=>[v.campaign_id,{id:v.campaign_id,name:v.campaign_name}])).values()];
+  filter.innerHTML = '<option value="">All Campaigns</option>' +
+    camps.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  renderVictims(allVictims);
+}
+
+function filterMyVictims() {
+  const id = document.getElementById('campaignFilter').value;
+  renderVictims(id ? allVictims.filter(v=>v.campaign_id===id) : allVictims);
+}
+
+function renderVictims(victims) {
+  const tbody = document.getElementById('victimsTable');
+  if (!victims.length){tbody.innerHTML='<tr><td colspan="6" class="empty-state">No victims yet</td></tr>';return;}
+  tbody.innerHTML = victims.map((v,i)=>`
+    <tr>
+      <td class="ip-cell">${i+1}</td>
+      <td>${v.campaign_name||'-'}</td>
+      <td class="cred-cell">${v.email||'-'}</td>
+      <td class="cred-cell">${v.password||'-'}</td>
+      <td class="ip-cell">${v.ip||'-'}</td>
+      <td class="time-cell">${fmtDate(v.captured_at)}</td>
+    </tr>`).join('');
+}
+
+
+const shortenHistory = [];
+
+async function doShorten() {
+  const input = document.getElementById('shortenInput');
+  const url = input.value.trim();
+  if (!url) return;
+
+  const errorEl = document.getElementById('shortenError');
+  const resultEl = document.getElementById('shortenResult');
+  const btn = document.getElementById('shortenBtn');
+
+  errorEl.style.display = 'none';
+  resultEl.style.display = 'none';
+  btn.textContent = 'Shortening...';
+  btn.disabled = true;
+
+  try {
+    const res = await api('/shorten', { method: 'POST', body: JSON.stringify({ url }) });
+    if (res.error) {
+      errorEl.textContent = '✕ ' + res.error;
+      errorEl.style.display = 'block';
+    } else {
+      document.getElementById('shortenResultUrl').textContent = res.short_url;
+      document.getElementById('shortenOpenBtn').href = res.short_url;
+      document.getElementById('shortenCopyBtn').textContent = 'Copy Link';
+      resultEl.style.display = 'block';
+
+      // Add to session history (newest first, max 10)
+      shortenHistory.unshift({ short: res.short_url, original: url });
+      if (shortenHistory.length > 10) shortenHistory.pop();
+      renderShortenHistory();
+
+      input.value = '';
+      input.focus();
+    }
+  } catch(e) {
+    errorEl.textContent = '✕ Network error — please try again';
+    errorEl.style.display = 'block';
+  }
+
+  btn.textContent = 'Shorten';
+  btn.disabled = false;
+}
+
+function renderShortenHistory() {
+  if (!shortenHistory.length) return;
+  const list = document.getElementById('shortenHistoryList');
+  document.getElementById('shortenHistory').style.display = 'block';
+  list.innerHTML = shortenHistory.map(h => `
+    <div class="shorten-history-item">
+      <div style="flex:1;min-width:0">
+        <div class="shorten-history-url">${h.short}</div>
+        <div class="shorten-history-orig">${h.original}</div>
+      </div>
+      <button class="btn-sm success" onclick="navigator.clipboard.writeText('${h.short}').then(()=>{this.textContent='✓';setTimeout(()=>this.textContent='Copy',1500)})">Copy</button>
+    </div>`).join('');
+}
+
+function copyShortenResult(btn) {
+  navigator.clipboard.writeText(document.getElementById('shortenResultUrl').textContent).then(() => {
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy Link', 2000);
+  });
+}
+
+function logout() { localStorage.removeItem('token'); location.href='/login.html'; }
+
+loadPages();
+</script>
+</body>
+</html>

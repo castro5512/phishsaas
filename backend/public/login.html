@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoPhish SaaS — Login</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="logo">GOPHISH<span>SAAS</span></div>
+      <div class="tagline">// phishing simulation platform</div>
+      <h2>Access Terminal</h2>
+
+      <div class="alert alert-error"  id="err"></div>
+      <div class="alert alert-success" id="ok"></div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="user@domain.com" autofocus />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" />
+      </div>
+
+      <button class="btn btn-primary" id="loginBtn" onclick="login()">
+        <span id="loginText">Authenticate</span>
+      </button>
+
+      <div class="separator"></div>
+      <div style="text-align:center; font-size:0.8rem; color:var(--muted)">
+        No account? <a href="/register.html">Register here</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) {
+      const role = JSON.parse(atob(localStorage.getItem('token').split('.')[1])).role;
+      window.location.href = role === 'admin' ? '/admin.html' : '/dashboard.html';
+    }
+
+    async function login() {
+      const btn = document.getElementById('loginBtn');
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      clearAlerts();
+      if (!email || !password) return showAlert('err', 'Email and password required');
+
+      btn.disabled = true;
+      document.getElementById('loginText').textContent = 'Authenticating...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+
+        showAlert('ok', 'Access granted. Redirecting...');
+        setTimeout(() => {
+          window.location.href = data.user.role === 'admin' ? '/admin.html' : '/dashboard.html';
+        }, 600);
+      } catch (err) {
+        showAlert('err', err.message);
+      } finally {
+        btn.disabled = false;
+        document.getElementById('loginText').textContent = 'Authenticate';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') login();
+    });
+
+    function showAlert(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = '> ' + msg;
+      el.style.display = 'block';
+    }
+    function clearAlerts() {
+      document.getElementById('err').style.display = 'none';
+      document.getElementById('ok').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
